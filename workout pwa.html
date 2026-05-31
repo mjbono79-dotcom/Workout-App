@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Train">
+<meta name="theme-color" content="#0a0a0a">
+<title>Train</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --text: #f0ede8;
+    --muted: #666;
+    --accent: #e8d5a3;
+    --accent2: #c4956a;
+    --green: #4caf7d;
+    --red: #e05252;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-body); overflow-x: hidden; }
+
+  /* HEADER */
+  .header { position: sticky; top: 0; z-index: 100; background: var(--bg); border-bottom: 1px solid var(--border); padding: 16px 20px 12px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .header-left .day-label { font-family: var(--font-display); font-size: 42px; line-height: 1; color: var(--accent); letter-spacing: 1px; }
+  .header-left .day-name { font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; margin-top: 2px; }
+  .header-right { text-align: right; }
+  .date-display { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+  .progress-text { font-family: var(--font-mono); font-size: 13px; color: var(--accent); margin-top: 2px; }
+
+  /* REST TIMER */
+  .timer-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; gap: 14px; transition: background .3s; }
+  .timer-bar.urgent { background: #2a0f0f; }
+  .timer-circle { width: 44px; height: 44px; position: relative; flex-shrink: 0; }
+  .timer-circle svg { transform: rotate(-90deg); }
+  .timer-circle .timer-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--accent); transition: color .3s; }
+  .timer-bar.urgent .timer-num { color: var(--red); }
+  .timer-info { flex: 1; }
+  .timer-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+  .timer-msg { font-size: 13px; color: var(--text); margin-top: 1px; }
+  .timer-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-family: var(--font-body); font-size: 12px; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+  .timer-btn:active { opacity: .7; }
+
+  /* MAIN SCROLL */
+  .main { padding: 16px 16px 100px; }
+
+  /* EXERCISE CARD */
+  .ex-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; transition: border-color .3s, background .3s; }
+  .ex-card.done { border-color: var(--green); background: #0d1f14; }
+  .ex-card-header { padding: 14px 16px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .ex-card-header-left { flex: 1; }
+  .ex-name { font-size: 15px; font-weight: 500; color: var(--text); line-height: 1.2; }
+  .ex-tag { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 500; margin-top: 5px; letter-spacing: .04em; }
+  .tag-push { background: #2a1208; color: #d4845a; }
+  .tag-pull { background: #0a2018; color: #5ab88a; }
+  .tag-legs { background: #0a1828; color: #5a9ad4; }
+  .tag-arms { background: #180a28; color: #a07adc; }
+  .tag-carry { background: #281808; color: #d4a45a; }
+  .tag-shoulders { background: #280a18; color: #d45a9a; }
+  .ex-done-badge { font-size: 11px; color: var(--green); font-weight: 500; opacity: 0; transition: opacity .3s; white-space: nowrap; padding-top: 2px; }
+  .ex-card.done .ex-done-badge { opacity: 1; }
+
+  .ex-targets { padding: 0 16px 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .target-chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+  .target-chip.top-set { border-color: var(--accent2); color: var(--accent); background: #1e1608; }
+
+  .ex-note-text { padding: 0 16px 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* SET DOTS */
+  .set-row { padding: 10px 16px 14px; border-top: 1px solid var(--border); }
+  .set-row-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 8px; }
+  .set-dots { display: flex; gap: 10px; flex-wrap: wrap; }
+  .set-dot { width: 40px; height: 40px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface2); display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: var(--font-mono); font-size: 12px; color: var(--muted); transition: all .15s; user-select: none; }
+  .set-dot:active { transform: scale(.92); }
+  .set-dot.logged { background: var(--green); border-color: var(--green); color: #fff; font-weight: 500; }
+  .set-dot.special { border-color: var(--accent2); color: var(--accent2); }
+
+  /* LOG INPUT */
+  .log-input-row { padding: 0 16px 14px; display: none; gap: 8px; flex-wrap: wrap; }
+  .log-input-row.visible { display: flex; }
+  .log-input { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--font-mono); font-size: 13px; padding: 8px 12px; width: 120px; outline: none; }
+  .log-input:focus { border-color: var(--accent2); }
+  .log-btn { background: var(--accent2); color: #0a0a0a; border: none; border-radius: 8px; padding: 8px 16px; font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .log-btn:active { opacity: .8; }
+
+  /* SECTION DIVIDER */
+  .section-div { font-family: var(--font-display); font-size: 14px; letter-spacing: .15em; color: var(--muted); text-transform: uppercase; padding: 8px 4px 6px; margin-top: 4px; }
+
+  /* REST DAY */
+  .rest-screen { padding: 60px 24px; text-align: center; }
+  .rest-icon { font-family: var(--font-display); font-size: 80px; color: var(--accent); opacity: .3; line-height: 1; }
+  .rest-title { font-family: var(--font-display); font-size: 36px; color: var(--accent); letter-spacing: 2px; margin-top: 16px; }
+  .rest-text { font-size: 14px; color: var(--muted); line-height: 1.7; margin-top: 12px; max-width: 280px; margin-left: auto; margin-right: auto; }
+
+  /* THRESHOLD BANNER */
+  .threshold-banner { background: #1a1f0a; border: 1px solid #4a5a1a; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 12px; color: #c8d87a; line-height: 1.5; }
+  .threshold-banner strong { color: #e0f090; }
+
+  /* BOTTOM NAV */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg); border-top: 1px solid var(--border); padding: 10px 20px 20px; display: flex; gap: 10px; }
+  .nav-btn { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-family: var(--font-body); font-size: 13px; padding: 10px; cursor: pointer; transition: all .15s; }
+  .nav-btn:active { opacity: .7; }
+  .nav-btn.primary { background: var(--accent2); border-color: var(--accent2); color: #0a0a0a; font-weight: 500; }
+
+  /* WORKOUT COMPLETE */
+  .complete-screen { padding: 40px 24px; text-align: center; display: none; }
+  .complete-screen.show { display: block; }
+  .complete-title { font-family: var(--font-display); font-size: 56px; color: var(--green); letter-spacing: 3px; }
+  .complete-sub { font-size: 14px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+  .complete-stats { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-top: 24px; text-align: left; }
+  .stat-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { color: var(--muted); }
+  .stat-val { font-family: var(--font-mono); color: var(--accent); }
+
+  /* DAY SELECTOR */
+  .day-selector { display: flex; gap: 8px; padding: 12px 16px; overflow-x: auto; scrollbar-width: none; }
+  .day-selector::-webkit-scrollbar { display: none; }
+  .day-chip { flex-shrink: 0; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12px; cursor: pointer; font-family: var(--font-body); transition: all .15s; }
+  .day-chip.active { background: var(--accent2); border-color: var(--accent2); color: #0a0a0a; font-weight: 500; }
+  .day-chip:active { opacity: .7; }
+
+  /* PSOAS PHASE */
+  .psoas-badge { display: inline-block; background: #0a1828; border: 1px solid #1a3a5a; border-radius: 6px; padding: 4px 10px; font-size: 11px; color: #5a9ad4; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+const SCHEDULE = { 2: 'A', 4: 'B', 5: 'C', 0: 'D' }; // 0=Sun,2=Tue,4=Thu,5=Fri
+
+const DAYS = {
+  A: {
+    label: 'DAY A',
+    name: 'Push Focus · Work Gym',
+    goal: 'Progression day. Drive incline press and shoulders. Log every set.',
+    thresholds: ['Triceps pushdowns near 57.5 — one more solid session at 52.5 first.', 'Hammer curls near 35s — hit 30×12 all 3 sets consistently first.', 'DB Shrugs near 70×12 — one session away.'],
+    exercises: [
+      { id:'a1', name:'Incline DB Press', cat:'push', note:'Top set goal today: 70×9. Own 70×10 before touching 75s.',
+        sets: [
+          { label:'50×10', top: false },
+          { label:'60×10', top: false },
+          { label:'70×9', top: true },
+        ], farmer: false },
+      { id:'a2', name:'Seated DB Shoulder Press', cat:'shoulders', note:'Ready for the jump to 55s. 3 sec eccentric on the way down.',
+        sets: [
+          { label:'40×10', top: false },
+          { label:'45×10', top: false },
+          { label:'55×6–8', top: true },
+        ], farmer: false },
+      { id:'a3', name:'Cable Lateral Raises', cat:'shoulders', note:'Form over weight. Full range, no swinging.',
+        sets: [
+          { label:'7.5×15', top: false },
+          { label:'7.5×15', top: false },
+          { label:'7.5×15', top: true },
+        ], farmer: false },
+      { id:'a4', name:'Feet-Elevated Push-Ups', cat:'push', note:'Chase 15+ on set 2. Stop 2 reps shy of failure.',
+        sets: [
+          { label:'Set 1', top: false },
+          { label:'Set 2', top: true },
+        ], farmer: false },
+      { id:'a5', name:'Triceps Pushdowns', cat:'arms', note:'Own 52.5 across all 3 sets before bumping to 57.5.',
+        sets: [
+          { label:'52.5×10', top: false },
+          { label:'52.5×10', top: false },
+          { label:'52.5×12', top: true },
+        ], farmer: false },
+      { id:'a6', name:'Hammer Curls', cat:'arms', note:'Hit 30×12 on all 3 sets. Then 35s are earned.',
+        sets: [
+          { label:'30×8', top: false },
+          { label:'30×10', top: false },
+          { label:'30×12', top: true },
+        ], farmer: false },
+      { id:'a7', name:'DB Shrugs', cat:'shoulders', note:'Hold top 1 sec each rep. 70×12 is the goal.',
+        sets: [
+          { label:'65×12', top: false },
+          { label:'70×8', top: false },
+          { label:'70×10', top: true },
+        ], farmer: false },
+      { id:'a8', name:"Farmer's Walks", cat:'carry', note:"3 rounds, 45–60 sec. Upright posture is the filter.",
+        sets: [
+          { label:'60lb R1', top: false },
+          { label:'60lb R2', top: false },
+          { label:'60lb R3', top: true },
+        ], farmer: true },
+    ]
+  },
+  B: {
+    label: 'DAY B',
+    name: 'Pull + Chest · Work Gym',
+    goal: 'Back width and thickness primary. Chest frequency. Rear delts non-negotiable.',
+    thresholds: [],
+    exercises: [
+      { id:'b1', name:'Incline DB Press', cat:'push', note:'Second weekly chest hit. May feel slightly weaker — normal. Still log and progress.',
+        sets: [
+          { label:'50×10', top: false },
+          { label:'60×10', top: false },
+          { label:'70×9', top: true },
+        ], farmer: false },
+      { id:'b2', name:'Lat Pulldown', cat:'pull', note:'Full stretch at top. Drive elbows to ribs. Goal: 130×10 clean.',
+        sets: [
+          { label:'100×10', top: false },
+          { label:'115×10', top: false },
+          { label:'130×8', top: true },
+        ], farmer: false },
+      { id:'b3', name:'Single-Arm DB Rows', cat:'pull', note:'Row to hip not armpit. Brace hard — matters with psoas history.',
+        sets: [
+          { label:'55×10', top: false },
+          { label:'60×10', top: false },
+          { label:'65×7', top: true },
+        ], farmer: false },
+      { id:'b4', name:'Face Pulls (cable)', cat:'shoulders', note:'High rope, pull to forehead, elbows high. Build to 3×15–20.',
+        sets: [
+          { label:'Set 1', top: false },
+          { label:'Set 2', top: false },
+          { label:'Set 3', top: true },
+        ], farmer: false },
+      { id:'b5', name:'Incline DB Curl', cat:'arms', note:'Arms hang fully back — full bicep stretch. Build to 3×10–12.',
+        sets: [
+          { label:'Set 1', top: false },
+          { label:'Set 2', top: false },
+          { label:'Set 3', top: true },
+        ], farmer: false },
+      { id:'b6', name:'Leg Press', cat:'legs', note:'Goal: intro 100×8–10. Progress conservatively — injury clearance first.',
+        sets: [
+          { label:'70×10', top: false },
+          { label:'85×10', top: false },
+          { label:'100×8', top: true },
+        ], farmer: false },
+      { id:'b7', name:"Farmer's Walks", cat:'carry', note:'2 rounds. Grip maintenance.',
+        sets: [
+          { label:'60lb R1', top: false },
+          { label:'60lb R2', top: true },
+        ], farmer: true },
+    ]
+  },
+  C: {
+    label: 'DAY C',
+    name: 'Athletic Full Body · Home Gym',
+    goal: 'Pull-up and dip progression. Quality movement. Not a PR day.',
+    thresholds: ['DB Curls: bump to 30s — you\'re ready. Hammer curls at 30×12 means curl weight should match.'],
+    exercises: [
+      { id:'c1', name:'Pull-Ups', cat:'pull', note:'Stay submaximal. Frequency builds pull-ups. Goal today: 4/4/3.',
+        sets: [
+          { label:'4 reps', top: false },
+          { label:'4 reps', top: false },
+          { label:'3 reps', top: true },
+        ], farmer: false },
+      { id:'c2', name:'Paused Dips', cat:'push', note:'1 sec pause at bottom. Chase 12/12/12 — weighted territory is close.',
+        sets: [
+          { label:'Set 1', top: false },
+          { label:'Set 2', top: false },
+          { label:'Set 3', top: true },
+        ], farmer: false },
+      { id:'c3', name:'Barbell Row', cat:'pull', note:'Brace hard. Recovery: 75/75/85. Heavy: push toward 105.',
+        sets: [
+          { label:'75×10', top: false },
+          { label:'85×10', top: false },
+          { label:'95×10', top: true },
+        ], farmer: false },
+      { id:'c4', name:'Strict Standing OHP', cat:'shoulders', note:'No leg drive. Recovery: 45/55/55. Goal: 70×6–8.',
+        sets: [
+          { label:'45×10', top: false },
+          { label:'55×10', top: false },
+          { label:'55×10', top: true },
+        ], farmer: false },
+      { id:'c5', name:'Air Squats', cat:'legs', note:'Psoas reintegration phase 1. Controlled descent. Progress to 3×20.',
+        sets: [
+          { label:'10 reps', top: false },
+          { label:'10 reps', top: false },
+          { label:'10 reps', top: true },
+        ], farmer: false },
+      { id:'c6', name:'DB Curls', cat:'arms', note:'Test 30s today — you\'re ready. Full supination at top.',
+        sets: [
+          { label:'30×10', top: false },
+          { label:'30×10', top: false },
+          { label:'30×10', top: true },
+        ], farmer: false },
+      { id:'c7', name:"Farmer's Holds", cat:'carry', note:'Goal: build to 90 sec holds. Stand tall, shoulders back.',
+        sets: [
+          { label:'45lb 75s', top: false },
+          { label:'45lb 75s', top: false },
+          { label:'45lb 75s', top: true },
+        ], farmer: true },
+    ]
+  },
+  D: {
+    label: 'DAY D',
+    name: 'Shoulder Specialisation · Home Gym',
+    goal: 'Shoulder and rear delt development. Posture work. Submaximal everything.',
+    thresholds: [],
+    psoasPhase: 'Phase 1 — Air squats + light carries. Await MRI/PT for Phase 2.',
+    exercises: [
+      { id:'d1', name:'Strict Standing OHP', cat:'shoulders', note:'Heavier emphasis vs Day C. Drive toward 70×6–8.',
+        sets: [
+          { label:'55×8', top: false },
+          { label:'60×6', top: false },
+          { label:'65×6', top: true },
+        ], farmer: false },
+      { id:'d2', name:'Rear Delt Raises', cat:'shoulders', note:'Light, full range, squeeze at top. Build to 4×15–20.',
+        sets: [
+          { label:'10×10', top: false },
+          { label:'10×10', top: false },
+          { label:'10×10', top: false },
+          { label:'10×10', top: true },
+        ], farmer: false },
+      { id:'d3', name:'Pull-Ups (submaximal)', cat:'pull', note:'Quality only. Stop well short of failure. Second frequency hit this week.',
+        sets: [
+          { label:'5 reps', top: false },
+          { label:'4 reps', top: false },
+          { label:'3 reps', top: true },
+        ], farmer: false },
+      { id:'d4', name:"Farmer's Holds", cat:'carry', note:'Build to 90 sec. Shoulders back and down.',
+        sets: [
+          { label:'45lb 75s', top: false },
+          { label:'45lb 75s', top: false },
+          { label:'45lb 75s', top: true },
+        ], farmer: true },
+      { id:'d5', name:'Air Squats', cat:'legs', note:'Psoas phase 1. Progress to goblet squat after PT clearance.',
+        sets: [
+          { label:'10 reps', top: false },
+          { label:'10 reps', top: false },
+          { label:'10 reps', top: true },
+        ], farmer: false },
+      { id:'d6', name:'Light RDLs (optional)', cat:'legs', note:'Only when psoas is genuinely comfortable. Do not rush.',
+        sets: [
+          { label:'Set 1', top: false },
+          { label:'Set 2', top: false },
+          { label:'Set 3', top: true },
+        ], farmer: false },
+    ]
+  }
+};
+
+const REST_DAYS = {
+  1: { title: 'MONDAY', msg: 'Rest day. Recover, eat well, sleep 7–8 hours. Tomorrow is Day A.' },
+  3: { title: 'WEDNESDAY', msg: 'Rest day. Active recovery optional — walk, stretch, foam roll. Tomorrow is Day B.' },
+  6: { title: 'SATURDAY', msg: 'Rest day. Full recovery. Tomorrow is Day D. Eat your protein.' },
+};
+
+// STATE
+let currentDay = null;
+let logged = {}; // { exId: [true/false per set] }
+let timerInterval = null;
+let timerSeconds = 0;
+let timerRunning = false;
+let workoutStartTime = null;
+let setCount = 0;
+
+function getToday() {
+  const d = new Date().getDay();
+  return SCHEDULE[d] || null;
+}
+
+function getTodayName() {
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  return days[new Date().getDay()];
+}
+
+function getDateStr() {
+  return new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+
+function initDay(dayKey) {
+  currentDay = dayKey;
+  logged = {};
+  const day = DAYS[dayKey];
+  day.exercises.forEach(ex => {
+    logged[ex.id] = ex.sets.map(() => false);
+  });
+  if (!workoutStartTime) workoutStartTime = Date.now();
+  render();
+}
+
+function countDone() {
+  if (!currentDay) return { done: 0, total: 0 };
+  const day = DAYS[currentDay];
+  let done = 0, total = 0;
+  day.exercises.forEach(ex => {
+    ex.sets.forEach((s, i) => {
+      total++;
+      if (logged[ex.id] && logged[ex.id][i]) done++;
+    });
+  });
+  return { done, total };
+}
+
+function allExDone(exId) {
+  return logged[exId] && logged[exId].every(Boolean);
+}
+
+function startTimer(seconds) {
+  if (timerInterval) clearInterval(timerInterval);
+  timerSeconds = seconds;
+  timerRunning = true;
+  timerInterval = setInterval(() => {
+    timerSeconds--;
+    if (timerSeconds <= 0) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerSeconds = 0;
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+    updateTimer();
+  }, 1000);
+  updateTimer();
+}
+
+function updateTimer() {
+  const bar = document.getElementById('timer-bar');
+  const num = document.getElementById('timer-num');
+  const msg = document.getElementById('timer-msg');
+  const arc = document.getElementById('timer-arc');
+  if (!bar) return;
+  const total = 90;
+  const frac = timerSeconds / total;
+  const r = 18, circ = 2 * Math.PI * r;
+  if (arc) arc.style.strokeDashoffset = circ * (1 - frac);
+  if (num) num.textContent = timerSeconds > 0 ? timerSeconds : '✓';
+  if (timerSeconds <= 10 && timerSeconds > 0) {
+    bar.classList.add('urgent');
+    if (msg) msg.textContent = 'Get ready for next set';
+  } else if (timerSeconds <= 0) {
+    bar.classList.remove('urgent');
+    if (msg) msg.textContent = 'Rest complete — go!';
+  } else {
+    bar.classList.remove('urgent');
+    if (msg) msg.textContent = 'Resting...';
+  }
+}
+
+function tapSet(exId, setIdx, isFarmer) {
+  if (!logged[exId]) return;
+  logged[exId][setIdx] = !logged[exId][setIdx];
+  if (logged[exId][setIdx]) {
+    setCount++;
+    startTimer(isFarmer ? 120 : 90);
+  }
+  render();
+}
+
+function skipTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerRunning = false;
+  timerSeconds = 0;
+  updateTimer();
+  render();
+}
+
+function getElapsed() {
+  if (!workoutStartTime) return '0 min';
+  const mins = Math.floor((Date.now() - workoutStartTime) / 60000);
+  return mins + ' min';
+}
+
+function render() {
+  const app = document.getElementById('app');
+  const { done, total } = countDone();
+  const allDone = total > 0 && done === total;
+
+  let html = '';
+
+  // Header
+  if (currentDay) {
+    const day = DAYS[currentDay];
+    html += `<div class="header">
+      <div class="header-left">
+        <div class="day-label">${day.label}</div>
+        <div class="day-name">${day.name}</div>
+      </div>
+      <div class="header-right">
+        <div class="date-display">${getTodayName()}, ${getDateStr()}</div>
+        <div class="progress-text">${done}/${total} sets</div>
+      </div>
+    </div>`;
+  } else {
+    html += `<div class="header">
+      <div class="header-left">
+        <div class="day-label">TRAIN</div>
+        <div class="day-name">Select today's workout</div>
+      </div>
+      <div class="header-right">
+        <div class="date-display">${getTodayName()}, ${getDateStr()}</div>
+      </div>
+    </div>`;
+  }
+
+  // Timer bar
+  if (currentDay) {
+    const r = 18, circ = 2 * Math.PI * r;
+    const frac = timerRunning ? timerSeconds / 90 : 0;
+    html += `<div class="timer-bar${timerSeconds > 0 && timerSeconds <= 10 ? ' urgent' : ''}" id="timer-bar">
+      <div class="timer-circle">
+        <svg width="44" height="44" viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r="${r}" fill="none" stroke="#2a2a2a" stroke-width="3"/>
+          <circle id="timer-arc" cx="22" cy="22" r="${r}" fill="none" stroke="${timerSeconds <= 10 && timerSeconds > 0 ? '#e05252' : '#c4956a'}" stroke-width="3"
+            stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - frac)}"
+            stroke-linecap="round" style="transition: stroke-dashoffset .9s linear;"/>
+        </svg>
+        <div class="timer-num" id="timer-num">${timerRunning ? timerSeconds : (timerSeconds === 0 && setCount > 0 ? '✓' : '—')}</div>
+      </div>
+      <div class="timer-info">
+        <div class="timer-label">Rest Timer · 90 sec</div>
+        <div class="timer-msg" id="timer-msg">${timerRunning ? 'Resting...' : (setCount > 0 ? 'Rest complete — go!' : 'Tap a set to start timer')}</div>
+      </div>
+      ${timerRunning ? `<button class="timer-btn" onclick="skipTimer()">Skip</button>` : ''}
+    </div>`;
+  }
+
+  // Day selector
+  html += `<div class="day-selector">`;
+  ['A','B','C','D'].forEach(d => {
+    html += `<button class="day-chip${currentDay === d ? ' active' : ''}" onclick="initDay('${d}')">${DAYS[d].label} — ${DAYS[d].name.split('·')[0].trim()}</button>`;
+  });
+  html += `</div>`;
+
+  if (!currentDay) {
+    const auto = getToday();
+    const todayDow = new Date().getDay();
+    const restInfo = REST_DAYS[todayDow];
+    if (restInfo) {
+      html += `<div class="rest-screen">
+        <div class="rest-icon">Z</div>
+        <div class="rest-title">REST DAY</div>
+        <div class="rest-text">${restInfo.msg}</div>
+      </div>`;
+    } else if (auto) {
+      html += `<div style="padding:20px 16px 0;font-size:13px;color:var(--muted);">Auto-detected: <strong style="color:var(--accent)">${DAYS[auto].label}</strong> — tap above to load.</div>`;
+    }
+    html += `<div class="bottom-nav"><button class="nav-btn primary" onclick="initDay('${auto || 'A'}')">Start ${auto ? DAYS[auto].label : 'Day A'}</button></div>`;
+    app.innerHTML = html;
+    return;
+  }
+
+  const day = DAYS[currentDay];
+  html += `<div class="main">`;
+
+  // Goal bar
+  html += `<div class="goal-bar" style="background:#141414;border-left:3px solid #c4956a;padding:10px 14px;border-radius:0 8px 8px 0;font-size:13px;color:#888;margin-bottom:14px;">${day.goal}</div>`;
+
+  // Psoas phase
+  if (day.psoasPhase) {
+    html += `<div class="psoas-badge">🔵 ${day.psoasPhase}</div><br>`;
+  }
+
+  // Thresholds
+  if (day.thresholds && day.thresholds.length) {
+    day.thresholds.forEach(t => {
+      html += `<div class="threshold-banner">⚡ <strong>Near threshold:</strong> ${t}</div>`;
+    });
+  }
+
+  // Exercises
+  day.exercises.forEach(ex => {
+    const done = allExDone(ex.id);
+    html += `<div class="ex-card${done ? ' done' : ''}">
+      <div class="ex-card-header">
+        <div class="ex-card-header-left">
+          <div class="ex-name">${ex.name}</div>
+          <span class="ex-tag tag-${ex.cat}">${ex.cat}</span>
+        </div>
+        <div class="ex-done-badge">✓ Done</div>
+      </div>`;
+
+    // Target chips
+    html += `<div class="ex-targets">`;
+    ex.sets.forEach((s, i) => {
+      html += `<div class="target-chip${s.top ? ' top-set' : ''}">${s.top ? '▲ ' : ''}${s.label}</div>`;
+    });
+    html += `</div>`;
+
+    if (ex.note) html += `<div class="ex-note-text">${ex.note}</div>`;
+
+    // Set dots
+    html += `<div class="set-row">
+      <div class="set-row-label">Tap to log each set</div>
+      <div class="set-dots">`;
+    ex.sets.forEach((s, i) => {
+      const isLogged = logged[ex.id] && logged[ex.id][i];
+      html += `<div class="set-dot${isLogged ? ' logged' : (s.top ? ' special' : '')}" onclick="tapSet('${ex.id}',${i},${ex.farmer})">${isLogged ? '✓' : (i + 1)}</div>`;
+    });
+    html += `</div></div></div>`;
+  });
+
+  // Complete screen
+  if (allDone) {
+    html += `<div class="complete-screen show">
+      <div class="complete-title">DONE</div>
+      <div class="complete-sub">Workout complete. Log it, recover, come back stronger.</div>
+      <div class="complete-stats">
+        <div class="stat-row"><span class="stat-label">Day</span><span class="stat-val">${day.label}</span></div>
+        <div class="stat-row"><span class="stat-label">Sets completed</span><span class="stat-val">${done}/${total}</span></div>
+        <div class="stat-row"><span class="stat-label">Time</span><span class="stat-val">${getElapsed()}</span></div>
+        <div class="stat-row"><span class="stat-label">Date</span><span class="stat-val">${getDateStr()}</span></div>
+      </div>
+    </div>`;
+  }
+
+  html += `</div>`; // end main
+
+  // Bottom nav
+  html += `<div class="bottom-nav">
+    <button class="nav-btn" onclick="currentDay=null;workoutStartTime=null;setCount=0;render()">← Days</button>
+    <button class="nav-btn primary" onclick="window.open('https://claude.ai','_blank')">Log to Claude</button>
+  </div>`;
+
+  app.innerHTML = html;
+}
+
+// Auto-detect and init
+const autoDay = getToday();
+if (autoDay) {
+  initDay(autoDay);
+} else {
+  render();
+}
+</script>
+</body>
+</html>
